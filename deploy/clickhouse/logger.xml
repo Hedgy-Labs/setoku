@@ -1,0 +1,26 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Setoku ClickHouse logging: stdout only, warnings and up.
+
+     Incident, 2026-12-15 → 12-18: the box's disk filled, ClickHouse failed to
+     write /var/log/clickhouse-server/*.log, and its file logger never recovered
+     once space came back. Every later log line failed and was itself reported,
+     with a stack trace, to stdout: ~34k lines/s for three days. That was ~80% of
+     a core in ClickHouse plus ~70% in dockerd rotating the json-file log,
+     starving every other service on the 2-vCPU box. The log files also sat in
+     the container's writable layer (~1.7 GB on the root disk, outside ch_data).
+
+     So: no log files at all. Docker's json-file driver (default-logging in
+     docker-compose.yml) already caps and rotates stdout, and a full disk can't
+     wedge it. Level `warning` keeps the steady state quiet; text_log is off too
+     (system-logs.xml), so nothing else mirrors the server log.
+
+     Mounted at /etc/clickhouse-server/config.d/ with a zz- prefix (applied
+     last). Applies on (re)start. -->
+<clickhouse>
+    <logger>
+        <level>warning</level>
+        <console>1</console>
+        <log remove="1"/>
+        <errorlog remove="1"/>
+    </logger>
+</clickhouse>
